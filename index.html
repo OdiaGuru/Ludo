@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ludo Kids</title>
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --panel-bg: #ffffff;
+            --text-color: #334155;
+            --border-color: #cbd5e1;
+            --controls-bg: #f8fafc;
+            --canvas-bg: #ffffff;
+            --dice-bg: #ffffff;
+            --status-bg: #e2e8f0;
+            --status-text: #1e293b;
+            --help-bg: #ffffff;
+            --title-color: #1e293b;
+            
+            --red-main: #ef4444;
+            --red-light: #fee2e2;
+            --blue-main: #3b82f6;
+            --blue-light: #dbeafe;
+            --yellow-main: #eab308;
+            --yellow-light: #fef9c3;
+            --green-main: #22c55e;
+            --green-light: #dcfce7;
+        }
+
+        body.dark {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-color: #e2e8f0;
+            --border-color: #334155;
+            --controls-bg: #1e293b;
+            --canvas-bg: #0f172a;
+            --dice-bg: #334155;
+            --status-bg: #334155;
+            --status-text: #f8fafc;
+            --help-bg: #1e293b;
+            --title-color: #f8fafc;
+
+            --red-light: #451a1a;
+            --blue-light: #172554;
+            --yellow-light: #422006;
+            --green-light: #14532d;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            box-sizing: border-box;
+        }
+
+        .title-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--title-color);
+            text-align: center;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            background: var(--panel-bg);
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            max-width: 1000px;
+            width: 100%;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            transition: background 0.3s;
+        }
+
+        .board-wrapper {
+            position: relative;
+            user-select: none;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            max-width: 600px;
+            aspect-ratio: 1 / 1;
+            border-radius: 12px;
+            cursor: pointer;
+            background: var(--canvas-bg);
+            border: 2px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .controls-panel {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: var(--controls-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            box-sizing: border-box;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        /* Responsive Layout Overrides */
+        @media (max-width: 900px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .controls-panel {
+                width: 100%;
+                max-width: 600px;
+            }
+        }
+
+        /* Fullscreen Layout Mode */
+        .game-container:fullscreen {
+            max-width: none;
+            width: 100vw;
+            height: 100vh;
+            background: var(--bg-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+        }
+        .game-container:fullscreen .board-wrapper {
+            max-width: min(85vh, 85vw);
+        }
+        @media (max-width: 900px) {
+            .game-container:fullscreen {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+        }
+
+        .setup-section h3, .help-section h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 15px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .player-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .p-red { background-color: var(--red-light); color: #b91c1c; }
+        .p-blue { background-color: var(--blue-light); color: #1d4ed8; }
+        .p-yellow { background-color: var(--yellow-light); color: #a16207; }
+        .p-green { background-color: var(--green-light); color: #15803d; }
+
+        .player-row select {
+            padding: 4px 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--panel-bg);
+            color: var(--text-color);
+            outline: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-start { background-color: #3b82f6; color: white; }
+        .btn-start:hover { background-color: #2563eb; }
+        .btn-fs { background-color: #64748b; color: white; margin-top: 5px;}
+        .btn-fs:hover { background-color: #475569; }
+
+        .dice-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 8px 0;
+            padding: 15px;
+            background: var(--dice-bg);
+            border-radius: 12px;
+            border: 1px dashed var(--border-color);
+            min-height: 120px;
+        }
+
+        /* 3D DICE SYSTEM */
+        .dice-view {
+            width: 60px;
+            height: 60px;
+            perspective: 300px;
+            cursor: pointer;
+        }
+
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease-out;
+            transform: rotateX(-20deg) rotateY(25deg);
+        }
+
+        .cube-face {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            display: grid;
+            grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+            padding: 5px;
+            box-sizing: border-box;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        body.dark .cube-face {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+
+        .dot {
+            background: #1e293b;
+            border-radius: 50%;
+            width: 10px;
+            height: 10px;
+            margin: auto;
+        }
+
+        /* Face dot positioning grids */
+        .f-1 .dot:nth-child(1) { grid-area: 2 / 2; }
+        .f-2 .dot:nth-child(1) { grid-area: 1 / 1; }
+        .f-2 .dot:nth-child(2) { grid-area: 3 / 3; }
+        .f-3 .dot:nth-child(1) { grid-area: 1 / 1; }
+        .f-3 .dot:nth-child(2) { grid-area: 2 / 2; }
+        .f-3 .dot:nth-child(3) { grid-area: 3 / 3; }
+        .f-4 .dot:nth-child(1) { grid-area: 1 / 1; }
+        .f-4 .dot:nth-child(2) { grid-area: 1 / 3; }
+        .f-4 .dot:nth-child(3) { grid-area: 3 / 1; }
+        .f-4 .dot:nth-child(4) { grid-area: 3 / 3; }
+        .f-5 .dot:nth-child(1) { grid-area: 1 / 1; }
+        .f-5 .dot:nth-child(2) { grid-area: 1 / 3; }
+        .f-5 .dot:nth-child(3) { grid-area: 2 / 2; }
+        .f-5 .dot:nth-child(4) { grid-area: 3 / 1; }
+        .f-5 .dot:nth-child(5) { grid-area: 3 / 3; }
+        .f-6 .dot:nth-child(1) { grid-area: 1 / 1; }
+        .f-6 .dot:nth-child(2) { grid-area: 1 / 3; }
+        .f-6 .dot:nth-child(3) { grid-area: 2 / 1; }
+        .f-6 .dot:nth-child(4) { grid-area: 2 / 3; }
+        .f-6 .dot:nth-child(5) { grid-area: 3 / 1; }
+        .f-6 .dot:nth-child(6) { grid-area: 3 / 3; }
+
+        /* 3D transforms for cube faces */
+        .f-1 { transform: rotateY(0deg) translateZ(30px); }
+        .f-6 { transform: rotateY(180deg) translateZ(30px); }
+        .f-2 { transform: rotateY(90deg) translateZ(30px); }
+        .f-5 { transform: rotateY(-90deg) translateZ(30px); }
+        .f-3 { transform: rotateX(90deg) translateZ(30px); }
+        .f-4 { transform: rotateX(-90deg) translateZ(30px); }
+
+        /* Rotations for specific rolled numbers */
+        .roll-1 { transform: rotateX(0deg) rotateY(0deg); }
+        .roll-2 { transform: rotateX(0deg) rotateY(-90deg); }
+        .roll-3 { transform: rotateX(-90deg) rotateY(0deg); }
+        .roll-4 { transform: rotateX(90deg) rotateY(0deg); }
+        .roll-5 { transform: rotateX(0deg) rotateY(90deg); }
+        .roll-6 { transform: rotateX(180deg) rotateY(0deg); }
+
+        @keyframes spin3d {
+            0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            100% { transform: rotateX(720deg) rotateY(1080deg) rotateZ(360deg); }
+        }
+        .rolling3d {
+            animation: spin3d 0.5s infinite linear;
+        }
+
+        .status-box {
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            border-radius: 8px;
+            background-color: var(--status-bg);
+            color: var(--status-text);
+        }
+
+        .help-section {
+            background: var(--help-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 11px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+        .help-section ul { margin: 0; padding-left: 15px; }
+        .help-section li { margin-bottom: 4px; }
+
+        .settings-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-color);
+            transition: transform 0.3s;
+        }
+        .settings-btn:hover { transform: rotate(45deg); color: #3b82f6; }
+
+        .settings-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center; justify-content: center;
+        }
+        .settings-content {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            width: 300px;
+            color: var(--text-color);
+        }
+        .settings-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+        .settings-header h2 { margin: 0; font-size: 16px; }
+        .close-settings { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-color); }
+        .setting-item { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+        .setting-item label, .setting-item-row label { font-weight: 600; font-size: 12px; }
+        .setting-item select { padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); }
+        .setting-item-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="title-area">
+        <h1>Ludo Kids</h1>
+        <button class="settings-btn" id="btn-settings" title="Settings">⚙️</button>
+    </div>
+
+    <div class="settings-modal" id="settingsModal">
+        <div class="settings-content">
+            <div class="settings-header">
+                <h2>Game Settings</h2>
+                <button class="close-settings" id="closeSettings">&times;</button>
+            </div>
+            <div class="setting-item-row">
+                <label for="theme-select">Theme</label>
+                <select id="theme-select">
+                    <option value="light" selected>☀️ Light</option>
+                    <option value="dark">🌙 Dark</option>
+                </select>
+            </div>
+            <div class="setting-item-row">
+                <label for="help-toggle">Show Rules</label>
+                <input type="checkbox" id="help-toggle" checked style="width: 18px; height: 18px; cursor: pointer;">
+            </div>
+            <div class="setting-item">
+                <label for="dice-speed">Dice Animation Speed</label>
+                <select id="dice-speed">
+                    <option value="fast">Fast (0.2s)</option>
+                    <option value="normal" selected>Normal (0.5s)</option>
+                    <option value="slow">Slow (1.0s)</option>
+                </select>
+            </div>
+            <div class="setting-item">
+                <label for="play-speed">Computer Speed</label>
+                <select id="play-speed">
+                    <option value="fast">Fast (0.3s)</option>
+                    <option value="normal" selected>Normal (0.8s)</option>
+                    <option value="slow">Slow (1.5s)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container" id="mainContainer">
+        <div class="board-wrapper">
+            <canvas id="ludoBoard" width="600" height="600"></canvas>
+        </div>
+
+        <div class="controls-panel">
+            <div class="setup-section">
+                <h3>Players Config</h3>
+                <div class="player-row p-red"><span>🔴 Red</span><select id="cfg-0"><option value="human">Player 1</option><option value="computer" selected>Computer</option></select></div>
+                <div class="player-row p-blue"><span>🔵 Blue</span><select id="cfg-1"><option value="human">Player 2</option><option value="computer" selected>Computer</option></select></div>
+                <div class="player-row p-yellow"><span>🟡 Yellow</span><select id="cfg-2"><option value="human">Player 3</option><option value="computer" selected>Computer</option></select></div>
+                <div class="player-row p-green"><span>🟢 Green</span><select id="cfg-3"><option value="human">Player 4</option><option value="computer" selected>Computer</option></select></div>
+                <button class="btn btn-start" id="btn-restart">🔄 Restart Game</button>
+                <button class="btn btn-fs" id="btn-fullscreen">🖥️ Toggle Fullscreen</button>
+            </div>
+
+            <div class="action-section">
+                <div class="status-box" id="status-display">Press Restart to play!</div>
+                <div class="dice-area">
+                    <div class="dice-view" id="dice-container">
+                        <div class="cube roll-1" id="cube">
+                            <div class="cube-face f-1"><div class="dot"></div></div>
+                            <div class="cube-face f-2"><div class="dot"></div><div class="dot"></div></div>
+                            <div class="cube-face f-3"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                            <div class="cube-face f-4"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                            <div class="cube-face f-5"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                            <div class="cube-face f-6"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="help-section" id="help-box">
+                <h3>📜 Quick Rules</h3>
+                <ul>
+                    <li>Need a <strong>6</strong> to leave base nests.</li>
+                    <li>Rolling a <strong>6</strong> awards an extra roll!</li>
+                    <li>Landing on stars is safe. Landing anywhere else kicks out opponents.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('ludoBoard');
+        const ctx = canvas.getContext('2d');
+        const BOARD_SIZE = 600;
+        const CELL_SIZE = BOARD_SIZE / 15; 
+
+        const colors = {
+            red:    { main: '#ef4444', light: '#fee2e2', dark: '#991b1b', shine: '#fca5a5' },
+            blue:   { main: '#3b82f6', light: '#dbeafe', dark: '#1e40af', shine: '#93c5fd' },
+            yellow: { main: '#eab308', light: '#fef9c3', dark: '#854d0e', shine: '#fde047' },
+            green:  { main: '#22c55e', light: '#dcfce7', dark: '#166534', shine: '#86efac' },
+            gray:   { border: '#94a3b8', bg: '#ffffff', line: '#cbd5e1' }
+        };
+
+        const PLAYER_RED = 0, PLAYER_BLUE = 1, PLAYER_YELLOW = 2, PLAYER_GREEN = 3;
+        const playerOrder = [PLAYER_RED, PLAYER_BLUE, PLAYER_YELLOW, PLAYER_GREEN];
+        const playerColors = ['red', 'blue', 'yellow', 'green'];
+        const playerNames = ['Red', 'Blue', 'Yellow', 'Green'];
+
+        const commonTrack = [
+            {r:6, c:1}, {r:6, c:2}, {r:6, c:3}, {r:6, c:4}, {r:6, c:5}, 
+            {r:5, c:6}, {r:4, c:6}, {r:3, c:6}, {r:2, c:6}, {r:1, c:6}, {r:0, c:6},
+            {r:0, c:7}, {r:0, c:8}, 
+            {r:1, c:8}, {r:2, c:8}, {r:3, c:8}, {r:4, c:8}, {r:5, c:8},
+            {r:6, c:9}, {r:6, c:10}, {r:6, c:11}, {r:6, c:12}, {r:6, c:13}, {r:6, c:14},
+            {r:7, c:14}, {r:8, c:14}, 
+            {r:8, c:13}, {r:8, c:12}, {r:8, c:11}, {r:8, c:10}, {r:8, c:9},
+            {r:9, c:8}, {r:10, c:8}, {r:11, c:8}, {r:12, c:8}, {r:13, c:8}, {r:14, c:8},
+            {r:14, c:7}, {r:14, c:6}, 
+            {r:13, c:6}, {r:12, c:6}, {r:11, c:6}, {r:10, c:6}, {r:9, c:6},
+            {r:8, c:5}, {r:8, c:4}, {r:8, c:3}, {r:8, c:2}, {r:8, c:1}, {r:8, c:0},
+            {r:7, c:0}, {r:6, c:0}  
+        ];
+
+        const starIndices = { 0: 0, 1: 13, 2: 26, 3: 39, 4: 8, 5: 21, 6: 34, 7: 47 }; 
+
+        const homeTracks = {
+            [PLAYER_RED]:    [{r:7, c:1}, {r:7, c:2}, {r:7, c:3}, {r:7, c:4}, {r:7, c:5}],
+            [PLAYER_BLUE]:   [{r:1, c:7}, {r:2, c:7}, {r:3, c:7}, {r:4, c:7}, {r:5, c:7}],
+            [PLAYER_YELLOW]: [{r:7, c:13}, {r:7, c:12}, {r:7, c:11}, {r:7, c:10}, {r:7, c:9}],
+            [PLAYER_GREEN]:  [{r:13, c:7}, {r:12, c:7}, {r:11, c:7}, {r:10, c:7}, {r:9, c:7}]
+        };
+
+        let game = {
+            players: {
+                [PLAYER_RED]: { type: 'computer', startIdx: 0 },
+                [PLAYER_BLUE]: { type: 'computer', startIdx: 13 },
+                [PLAYER_YELLOW]: { type: 'computer', startIdx: 26 },
+                [PLAYER_GREEN]: { type: 'computer', startIdx: 39 }
+            },
+            tokens: [
+                { player: 0, id: 0, pos: -1 }, { player: 0, id: 1, pos: -1 }, { player: 0, id: 2, pos: -1 }, { player: 0, id: 3, pos: -1 },
+                { player: 1, id: 0, pos: -1 }, { player: 1, id: 1, pos: -1 }, { player: 1, id: 2, pos: -1 }, { player: 1, id: 3, pos: -1 },
+                { player: 2, id: 0, pos: -1 }, { player: 2, id: 1, pos: -1 }, { player: 2, id: 2, pos: -1 }, { player: 2, id: 3, pos: -1 },
+                { player: 3, id: 0, pos: -1 }, { player: 3, id: 1, pos: -1 }, { player: 3, id: 2, pos: -1 }, { player: 3, id: 3, pos: -1 }
+            ],
+            turn: PLAYER_RED, diceValue: null, diceRolled: false, isRollingAnimation: false, gameOver: false
+        };
+
+        const baseTokenPositions = {
+            [PLAYER_RED]:    [{r:2, c:2.5}, {r:2, c:4.5}, {r:4, c:2.5}, {r:4, c:4.5}],
+            [PLAYER_BLUE]:   [{r:2, c:10.5}, {r:2, c:12.5}, {r:4, c:10.5}, {r:4, c:12.5}],
+            [PLAYER_YELLOW]: [{r:10.5, c:10.5}, {r:10.5, c:12.5}, {r:12.5, c:10.5}, {r:12.5, c:12.5}],
+            [PLAYER_GREEN]:  [{r:10.5, c:2.5}, {r:10.5, c:4.5}, {r:12.5, c:2.5}, {r:12.5, c:4.5}]
+        };
+
+        function drawStar(cx, cy, spikes, outerRadius, innerRadius, color) {
+            let rot = Math.PI / 2 * 3; let x = cx; let y = cy; let step = Math.PI / spikes;
+            ctx.beginPath(); ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius; y = cy + Math.sin(rot) * outerRadius; ctx.lineTo(x, y); rot += step;
+                x = cx + Math.cos(rot) * innerRadius; y = cy + Math.sin(rot) * innerRadius; ctx.lineTo(x, y); rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius); ctx.closePath();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#475569'; ctx.fillStyle = color; ctx.fill(); ctx.stroke();
+        }
+
+        // LINE ARROW RENDERING ROUTINE
+        function drawLineArrow(x1, y1, x2, y2) {
+            ctx.save();
+            ctx.strokeStyle = settings.theme === 'dark' ? '#94a3b8' : '#334155';
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            
+            let angle = Math.atan2(y2 - y1, x2 - x1);
+            let headLength = 10;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle - Math.PI / 6), y2 - headLength * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLength * Math.cos(angle + Math.PI / 6), y2 - headLength * Math.sin(angle + Math.PI / 6));
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // UPGRADED 2D DOT VECTOR DRAWING (With Radial Shading, Dropshadows and Lighting Gloss)
+        function drawVectorToken(cx, cy, colorInfo, isActive) {
+            ctx.save();
+            
+            // Outer Ring / Drop Shadow
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 4;
+            
+            // Base ring edge
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#1e293b';
+            ctx.fillStyle = colorInfo.dark;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; // turn off shadow
+
+            // Styled Body Gradient
+            let gradient = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 13);
+            gradient.addColorStop(0, colorInfo.shine);
+            gradient.addColorStop(0.4, colorInfo.main);
+            gradient.addColorStop(1, colorInfo.dark);
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Inner Crown / Accent Ring
+            ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Active Glowing Ring Visualizer Indicator
+            if (isActive) {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([4, 2]);
+                ctx.shadowColor = '#000000';
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 19, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawBoard() {
+            ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = colors.gray.line;
+
+            for(let r=0; r<15; r++) {
+                for(let c=0; c<15; c++) {
+                    if ((r<6 && c<6) || (r<6 && c>8) || (r>8 && c<6) || (r>8 && c>8) || (r>=6 && r<=8 && c>=6 && c<=8)) continue; 
+                    ctx.fillStyle = colors.gray.bg; ctx.fillRect(c*CELL_SIZE, r*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                    ctx.strokeRect(c*CELL_SIZE, r*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                }
+            }
+
+            ctx.fillStyle = colors.red.light; for(let c=1; c<=5; c++) ctx.fillRect(c*CELL_SIZE, 7*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            ctx.fillStyle = colors.red.main; ctx.fillRect(1*CELL_SIZE, 6*CELL_SIZE, CELL_SIZE, CELL_SIZE); 
+            ctx.fillStyle = colors.blue.light; for(let r=1; r<=5; r++) ctx.fillRect(7*CELL_SIZE, r*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            ctx.fillStyle = colors.blue.main; ctx.fillRect(8*CELL_SIZE, 1*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            ctx.fillStyle = colors.yellow.light; for(let c=9; c<=13; c++) ctx.fillRect(c*CELL_SIZE, 7*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            ctx.fillStyle = colors.yellow.main; ctx.fillRect(13*CELL_SIZE, 8*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            ctx.fillStyle = colors.green.light; for(let r=9; r<=13; r++) ctx.fillRect(7*CELL_SIZE, r*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+            ctx.fillStyle = colors.green.main; ctx.fillRect(6*CELL_SIZE, 13*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+
+            for(let r=0; r<15; r++) {
+                for(let c=0; c<15; c++) {
+                    if (((r>=6 && r<=8) || (c>=6 && c<=8)) && !(r>=6 && r<=8 && c>=6 && c<=8)) {
+                        ctx.strokeRect(c*CELL_SIZE, r*CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                    }
+                }
+            }
+
+            // Draw Directional Track Arrows
+            const directionalArrows = [
+                {x1: 2.85 * CELL_SIZE, y1: 6.5 * CELL_SIZE, x2: 4.15 * CELL_SIZE, y2: 6.5 * CELL_SIZE}, // Left arm top row -> Right
+                {x1: 6.5 * CELL_SIZE, y1: 4.15 * CELL_SIZE, x2: 6.5 * CELL_SIZE, y2: 2.85 * CELL_SIZE}, // Top arm left column -> Up
+                {x1: 8.5 * CELL_SIZE, y1: 1.85 * CELL_SIZE, x2: 8.5 * CELL_SIZE, y2: 3.15 * CELL_SIZE}, // Top arm right column -> Down
+                {x1: 10.85 * CELL_SIZE, y1: 6.5 * CELL_SIZE, x2: 12.15 * CELL_SIZE, y2: 6.5 * CELL_SIZE}, // Right arm top row -> Right
+                {x1: 12.15 * CELL_SIZE, y1: 8.5 * CELL_SIZE, x2: 10.85 * CELL_SIZE, y2: 8.5 * CELL_SIZE}, // Right arm bottom row -> Left
+                {x1: 8.5 * CELL_SIZE, y1: 10.85 * CELL_SIZE, x2: 8.5 * CELL_SIZE, y2: 12.15 * CELL_SIZE}, // Bottom arm right column -> Down
+                {x1: 6.5 * CELL_SIZE, y1: 12.15 * CELL_SIZE, x2: 6.5 * CELL_SIZE, y2: 10.85 * CELL_SIZE}, // Bottom arm left column -> Up
+                {x1: 4.15 * CELL_SIZE, y1: 8.5 * CELL_SIZE, x2: 2.85 * CELL_SIZE, y2: 8.5 * CELL_SIZE}  // Left arm bottom row -> Left
+            ];
+            directionalArrows.forEach(a => drawLineArrow(a.x1, a.y1, a.x2, a.y2));
+
+            Object.keys(starIndices).forEach(key => {
+                let cell = commonTrack[starIndices[key]];
+                drawStar((cell.c+0.5)*CELL_SIZE, (cell.r+0.5)*CELL_SIZE, 5, 12, 5, colors[playerColors[key % 4]].main);
+            });
+
+            let bases = [{x: 3, y: 3, col: colors.red.light}, {x: 12, y: 3, col: colors.blue.light}, {x: 12, y: 12, col: colors.yellow.light}, {x: 3, y: 12, col: colors.green.light}];
+            bases.forEach(b => {
+                ctx.lineWidth = 3; ctx.strokeStyle = '#475569'; ctx.fillStyle = b.col;
+                ctx.beginPath(); ctx.arc(b.x*CELL_SIZE, b.y*CELL_SIZE, 2.5*CELL_SIZE, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            });
+
+            let s = 6*CELL_SIZE, e = 9*CELL_SIZE, m = 7.5*CELL_SIZE;
+            ctx.lineWidth = 2; ctx.strokeStyle = '#475569';
+            ctx.fillStyle = colors.red.main;    ctx.beginPath(); ctx.moveTo(s, s); ctx.lineTo(m, m); ctx.lineTo(s, e); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = colors.blue.main;   ctx.beginPath(); ctx.moveTo(s, s); ctx.lineTo(m, m); ctx.lineTo(e, s); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = colors.yellow.main; ctx.beginPath(); ctx.moveTo(e, s); ctx.lineTo(m, m); ctx.lineTo(e, e); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = colors.green.main;  ctx.beginPath(); ctx.moveTo(s, e); ctx.lineTo(m, m); ctx.lineTo(e, e); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            let locMap = {};
+            game.tokens.forEach(token => {
+                let coord = getTokenCoordinates(token);
+                let key = `${Math.round(coord.x)}_${Math.round(coord.y)}`;
+                if (!locMap[key]) locMap[key] = [];
+                locMap[key].push(token);
+            });
+
+            for (let key in locMap) {
+                let tokensAtLoc = locMap[key];
+                let count = tokensAtLoc.length;
+                let parts = key.split('_');
+                let bx = parseFloat(parts[0]), by = parseFloat(parts[1]);
+
+                tokensAtLoc.forEach((token, idx) => {
+                    let ox = 0, oy = 0;
+                    if (count > 1 && token.pos !== -1) {
+                        let angle = (idx / count) * Math.PI * 2;
+                        ox = Math.cos(angle) * 11;
+                        oy = Math.sin(angle) * 11;
+                    }
+                    
+                    let canMove = (!game.gameOver && game.diceRolled && game.turn === token.player && game.players[game.turn].type === 'human' && canMoveToken(token, game.diceValue));
+                    drawVectorToken(bx + ox, by + oy, colors[playerColors[token.player]], canMove);
+                });
+            }
+        }
+
+        function getTokenCoordinates(token) {
+            let p = token.player;
+            if (token.pos === -1) {
+                let pt = baseTokenPositions[p][token.id];
+                return { x: pt.c * CELL_SIZE, y: pt.r * CELL_SIZE };
+            } else if (token.pos >= 0 && token.pos <= 50) {
+                let actualIdx = (game.players[p].startIdx + token.pos) % 52;
+                let cell = commonTrack[actualIdx];
+                return { x: (cell.c + 0.5) * CELL_SIZE, y: (cell.r + 0.5) * CELL_SIZE };
+            } else if (token.pos >= 51 && token.pos <= 55) {
+                let cell = homeTracks[p][token.pos - 51];
+                return { x: (cell.c + 0.5) * CELL_SIZE, y: (cell.r + 0.5) * CELL_SIZE };
+            } else {
+                let m = 7.5 * CELL_SIZE;
+                let offsets = [{x: -22, y: 0}, {x: 0, y: -22}, {x: 22, y: 0}, {x: 0, y: 22}];
+                return { x: m + offsets[p].x, y: m + offsets[p].y };
+            }
+        }
+
+        function canMoveToken(token, roll) {
+            if (token.pos === 56) return false;
+            if (token.pos === -1) return roll === 6;
+            return token.pos + roll <= 56;
+        }
+
+        function hasValidMoves(player, roll) { return game.tokens.filter(t => t.player === player).some(t => canMoveToken(t, roll)); }
+
+        function moveToken(token, roll) {
+            if (token.pos === -1 && roll === 6) { token.pos = 0; checkCollisions(token); return true; }
+            if (token.pos >= 0 && token.pos + roll <= 56) { token.pos += roll; if (token.pos < 51) checkCollisions(token); return true; }
+            return false;
+        }
+
+        function checkCollisions(movedToken) {
+            let actualIdx = (game.players[movedToken.player].startIdx + movedToken.pos) % 52;
+            if (Object.values(starIndices).some(idx => idx === actualIdx)) return;
+            game.tokens.forEach(other => {
+                if (other.player !== movedToken.player && other.pos >= 0 && other.pos < 51) {
+                    let otherIdx = (game.players[other.player].startIdx + other.pos) % 52;
+                    if (actualIdx === otherIdx) { other.pos = -1; updateStatus(`${playerNames[movedToken.player]} kicked out ${playerNames[other.player]}! 💥`); }
+                }
+            });
+        }
+
+        function checkWinCondition(player) { return game.tokens.filter(t => t.player === player).every(t => t.pos === 56); }
+
+        const statusDisplay = document.getElementById('status-display');
+        const cube = document.getElementById('cube');
+        const diceContainer = document.getElementById('dice-container');
+        const mainContainer = document.getElementById('mainContainer');
+
+        const settings = { theme: 'light', showHelp: true, diceSpeed: 'normal', playSpeed: 'normal' };
+        const diceSpeedIntervals = { fast: 150, normal: 350, slow: 700 };
+        const firstMoveDelays = { fast: 250, normal: 700, slow: 1400 };
+        const rollDiceDelays = { fast: 150, normal: 500, slow: 1000 };
+
+        // Settings Handling
+        document.getElementById('btn-settings').addEventListener('click', () => document.getElementById('settingsModal').style.display = 'flex');
+        document.getElementById('closeSettings').addEventListener('click', () => document.getElementById('settingsModal').style.display = 'none');
+        document.getElementById('theme-select').addEventListener('change', (e) => {
+            settings.theme = e.target.value;
+            document.body.classList.toggle('dark', settings.theme === 'dark');
+            drawBoard();
+        });
+        document.getElementById('help-toggle').addEventListener('change', (e) => {
+            document.getElementById('help-box').style.display = e.target.checked ? 'block' : 'none';
+        });
+        document.getElementById('dice-speed').addEventListener('change', (e) => settings.diceSpeed = e.target.value);
+        document.getElementById('play-speed').addEventListener('change', (e) => settings.playSpeed = e.target.value);
+
+        // Fullscreen Mode Toggle
+        document.getElementById('btn-fullscreen').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                mainContainer.requestFullscreen().catch(err => alert(`Error enabling full-screen: ${err.message}`));
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        function updateStatus(msg) { statusDisplay.textContent = msg; }
+
+        // UPGRADED 3D DICE ROLLING LOGIC
+        function rollDice() {
+            if (game.gameOver || game.isRollingAnimation || game.diceRolled) return;
+
+            game.isRollingAnimation = true;
+            cube.className = 'cube rolling3d';
+            
+            setTimeout(() => {
+                game.diceValue = Math.floor(Math.random() * 6) + 1;
+                cube.className = `cube roll-${game.diceValue}`;
+                game.isRollingAnimation = false;
+                game.diceRolled = true;
+                setTimeout(processTurnAfterRoll, 200);
+            }, diceSpeedIntervals[settings.diceSpeed]);
+        }
+
+        function processTurnAfterRoll() {
+            if (!hasValidMoves(game.turn, game.diceValue)) {
+                updateStatus(`${playerNames[game.turn]} rolled ${game.diceValue}. No moves!`);
+                setTimeout(nextTurn, firstMoveDelays[settings.playSpeed] * 1.2);
+            } else {
+                updateStatus(`${playerNames[game.turn]} rolled ${game.diceValue}. Choose a dot.`);
+                if (game.players[game.turn].type === 'computer') {
+                    setTimeout(executeComputerMove, firstMoveDelays[settings.playSpeed]);
+                }
+            }
+            drawBoard();
+        }
+
+        function executeComputerMove() {
+            let validTokens = game.tokens.filter(t => t.player === game.turn && canMoveToken(t, game.diceValue));
+            if (validTokens.length > 0) {
+                let chosenToken = validTokens.find(t => t.pos !== -1) || validTokens[0];
+                moveToken(chosenToken, game.diceValue);
+                if (checkWinCondition(game.turn)) {
+                    updateStatus(`🎉 ${playerNames[game.turn]} WINS THE GAME! 🎉`);
+                    game.gameOver = true; drawBoard(); return;
+                }
+                if (game.diceValue === 6) {
+                    updateStatus(`${playerNames[game.turn]} got a 6! Extra roll.`);
+                    game.diceRolled = false;
+                    setTimeout(() => { if (game.players[game.turn].type === 'computer') rollDice(); }, firstMoveDelays[settings.playSpeed]);
+                } else { nextTurn(); }
+            } else { nextTurn(); }
+            drawBoard();
+        }
+
+        function nextTurn() {
+            if (game.gameOver) return;
+            let currentIdx = playerOrder.indexOf(game.turn);
+            game.turn = playerOrder[(currentIdx + 1) % 4];
+            game.diceRolled = false; game.diceValue = null;
+            updateStatus(`It's ${playerNames[game.turn]}'s turn.`);
+            drawBoard();
+            if (game.players[game.turn].type === 'computer') {
+                setTimeout(rollDice, rollDiceDelays[settings.playSpeed]);
+            }
+        }
+
+        canvas.addEventListener('click', function(e) {
+            if (game.gameOver || !game.diceRolled || game.players[game.turn].type !== 'human') return;
+            const rect = canvas.getBoundingClientRect();
+            const clickX = (e.clientX - rect.left) * (BOARD_SIZE / rect.width);
+            const clickY = (e.clientY - rect.top) * (BOARD_SIZE / rect.height);
+
+            let availableTokens = game.tokens.filter(t => t.player === game.turn && canMoveToken(t, game.diceValue));
+            let clickedToken = null;
+
+            for (let token of availableTokens) {
+                let coord = getTokenCoordinates(token);
+                if (Math.hypot(clickX - coord.x, clickY - coord.y) <= 24) { clickedToken = token; break; }
+            }
+
+            if (clickedToken) {
+                moveToken(clickedToken, game.diceValue);
+                if (checkWinCondition(game.turn)) {
+                    updateStatus(`🎉 ${playerNames[game.turn]} WINS! 🎉`);
+                    game.gameOver = true; drawBoard(); return;
+                }
+                if (game.diceValue === 6) {
+                    updateStatus(`${playerNames[game.turn]} got a 6! Roll again.`);
+                    game.diceRolled = false;
+                } else { nextTurn(); }
+                drawBoard();
+            }
+        });
+
+        diceContainer.addEventListener('click', () => { if (game.players[game.turn].type === 'human') rollDice(); });
+
+        function setupGame() {
+            for (let i = 0; i < 4; i++) game.players[i].type = document.getElementById(`cfg-${i}`).value;
+            game.tokens.forEach(t => t.pos = -1);
+            game.turn = PLAYER_RED; game.diceValue = null; game.diceRolled = false; game.gameOver = false;
+            updateStatus(`Game On! ${playerNames[game.turn]}'s turn.`);
+            drawBoard();
+            if (game.players[game.turn].type === 'computer') setTimeout(rollDice, firstMoveDelays[settings.playSpeed]);
+        }
+
+        document.getElementById('btn-restart').addEventListener('click', setupGame);
+        setupGame();
+    </script>
+</body>
+</html>
